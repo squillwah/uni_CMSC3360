@@ -113,6 +113,7 @@
         END SUBROUTINE
       END MODULE
 
+
       MODULE nodes
         IMPLICIT NONE
 
@@ -190,8 +191,9 @@
         DEALLOCATE (node)
         NULLIFY (node)
       END SUBROUTINE
-        
+
       END MODULE
+
 
 * Linked list and subroutines.
       MODULE lists
@@ -343,10 +345,8 @@
             node => make_node(record)
             CALL list_append (list, node)
             i = i + 1
-            print *, i
           ELSE 
-            WRITE (*, '("! Record counts cannot be 0, skipping ", A)')
-     &      record%name
+            WRITE (*, '("! Bad count (0), skipping ", A)') record%name
           END IF
           READ (unit, *, iostat=ios) record%name, record%count
         END DO
@@ -357,7 +357,7 @@
       SUBROUTINE blamegame (list, unit)
         IMPLICIT NONE
         CHARACTER(len=*), PARAMETER :: 
-     &  TEXT1='(/,A10," has ",I2," grievences, and accuses ",A,/)',
+     &  TEXT1='(/,A10," has ",I2," grievances, and accuses ",A,/)',
      &  TEXT2='(/,A10," has ",I2," excuses, and blames ",A,/)',
      &  TEXT3='(/,A10," has ",I2," excuses. ",A10," is all alone.",/)'
         INTEGER, INTENT(IN) :: unit
@@ -365,32 +365,34 @@
         TYPE (node_t), POINTER :: blamed, blamer 
         
         CALL list_print (list, unit)
-        blamer => list%head
-        blamed => list_node_at(list, blamer, blamer%item%count)
-        WRITE (*, TEXT1)
-     &  trim(blamer%item%name), blamer%item%count, blamed%item%name
-        WRITE (unit, TEXT1)
-     &  trim(blamer%item%name), blamer%item%count, blamed%item%name
-        CALL list_print (list, unit)
-
-        DO WHILE (.NOT. associated(list%head, list%tail))
-          blamer => list_mask_node(list, blamed)
+        IF (associated(list%head)) THEN
+          blamer => list%head
           blamed => list_node_at(list, blamer, blamer%item%count)
-          WRITE (*, TEXT2)
+          WRITE (*, TEXT1)
      &    trim(blamer%item%name), blamer%item%count, blamed%item%name
-          WRITE (unit, TEXT2)
+          WRITE (unit, TEXT1)
      &    trim(blamer%item%name), blamer%item%count, blamed%item%name
           CALL list_print (list, unit)
-          CALL release_node (blamer)
-        END DO
 
-        blamer => list_mask_node (list, blamed)
-        WRITE (*, TEXT3)
-     &  trim(blamer%item%name),blamer%item%count,trim(blamer%item%name)
-        WRITE (unit, TEXT3)
-     &  trim(blamer%item%name),blamer%item%count,trim(blamer%item%name)
-        CALL list_print (list, unit)
-        CALL release_node (blamer)
+          DO WHILE (.NOT. associated(list%head, list%tail))
+            blamer => list_mask_node(list, blamed)
+            blamed => list_node_at(list, blamer, blamer%item%count)
+            WRITE (*, TEXT2)
+     &      trim(blamer%item%name), blamer%item%count, blamed%item%name
+            WRITE (unit, TEXT2)
+     &      trim(blamer%item%name), blamer%item%count, blamed%item%name
+            CALL list_print (list, unit)
+            CALL release_node (blamer)
+          END DO
+
+          blamer => list_mask_node (list, blamed)
+          WRITE (*, TEXT3)
+     &   trim(blamer%item%name),blamer%item%count,trim(blamer%item%name)
+          WRITE (unit, TEXT3)
+     &   trim(blamer%item%name),blamer%item%count,trim(blamer%item%name)
+          CALL list_print (list, unit)
+          CALL release_node (blamer)
+        END IF
       END SUBROUTINE
 
       END PROGRAM
